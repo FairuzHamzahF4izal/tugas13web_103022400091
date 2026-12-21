@@ -20,7 +20,6 @@ import {
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL_DEFAULT = 'openai/gpt-oss-120b';
-const TIMEOUT_MS = 15_000;
 const JENDELA_RATE_LIMIT_MS = 60_000;
 
 export interface ResponsDraftMenu extends HasilNormalisasi {
@@ -72,6 +71,10 @@ export class AiService {
       ? { reasoning_effort: 'low' }
       : {};
 
+    const timeout = Number(this.config.get('AI_TIMEOUT_MS') ?? 15_000);
+    if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 120_000) {
+      throw new ServiceUnavailableException('AI_TIMEOUT_MS tidak valid');
+    }
     let res: Response;
     try {
       res = await fetch(GROQ_URL, {
@@ -91,12 +94,12 @@ export class AiService {
             { role: 'user', content: bungkusTeksPengguna(teks) },
           ],
         }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeout),
       });
     } catch (err) {
       const nama = (err as Error)?.name;
       if (nama === 'TimeoutError' || nama === 'AbortError') {
-        this.logger.warn(`Groq timeout setelah ${TIMEOUT_MS} ms`);
+        this.logger.warn(`Groq timeout setelah ${timeout} ms`);
         throw new GatewayTimeoutException({
           message:
             'Layanan AI terlalu lama merespons. Coba lagi sebentar lagi.',

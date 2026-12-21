@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+const API_URL = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, "")
+  || (import.meta.env.DEV ? "http://localhost:3000" : "");
 const KUNCI_TOKEN = "warung_token";
 
 export const getToken = () => localStorage.getItem(KUNCI_TOKEN);
